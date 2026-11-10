@@ -1,0 +1,34 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div class="text-center mt-4">
+    <h1 class="display-4 fw-bold text-light mb-3">Selamat Datang di The Puppeteer by ZMoody</h1>
+    <p class="lead text-muted mb-4">A place for Boardgame Enthusiast, and TTRPG lover to weaving their fates .</p>
+
+    <!-- Menampilkan Karakter Puppeteer -->
+    <div class="character-container my-4">
+        <img src="~/images/puppeteer.png" alt="Ophiuchus The Puppeteer" class="img-fluid character-glow" style="max-height: 450px; object-fit: contain;" />
+    </div>
+
+    <div class="mt-4">
+        <h3 class="text-light">"Every Living being has their own story, whats yours?"</h3>
+        <p class="text-light">Come in and see it for your self what we got.</p>
+        <a class="btn btn-primary btn-lg px-5 mt-3 shadow" asp-controller="BoardGame" asp-action="Index">Boardgames</a>
+    </div>
+</div>
+
+/* --- Efek Visual Karakter Puppeteer --- */
+.character-container {
+    position: relative;
+    display: inline-block;
+}
+
+.character-glow {
+    filter: drop-shadow(0 10px 20px rgba(139, 0, 0, 0.4)) drop-shadow(0 0 15px rgba(80, 0, 120, 0.3));
+    transition: transform 0.3s ease-in-out;
+}
+
+.character-glow:hover {
+    transform: scale(1.02);
+}

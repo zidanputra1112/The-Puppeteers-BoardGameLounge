@@ -1,0 +1,29 @@
+[
+  {
+    "Id": 1,
+    "Judul": "Catan",
+    "Kategori": "Strategy",
+    "JumlahPemain": "3-4 Orang",
+    "Difficulty": "Medium",
+    "GambarUrl": "Catan.png",
+    "StokTersedia": 5
+  },
+  {
+    "Id": 2,
+    "Judul": "Ticket to Ride",
+    "Kategori": "Family",
+    "JumlahPemain": "2-5 Orang",
+    "Difficulty": "Easy",
+    "GambarUrl": "tickettoride.jpg",
+    "StokTersedia": 8
+  },
+  {
+    "Id": 3,
+    "Judul": "Gloomhaven",
+    "Kategori": "Campaign / RPG",
+    "JumlahPemain": "1-4 Orang",
+    "Difficulty": "Hard / Complex",
+    "GambarUrl": "gloomhaven.jpg",
+    "StokTersedia": 2
+  }
+]

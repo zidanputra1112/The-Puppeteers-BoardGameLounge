@@ -1,0 +1,11 @@
+﻿# Visual Studio / .NET Core exclusions
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ASP.NET Core specific
+wwwroot/lib/

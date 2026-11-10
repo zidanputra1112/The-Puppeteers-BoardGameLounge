@@ -1,0 +1,125 @@
+/* --- Global Dark Fantasy Theme Styling --- */
+:root {
+    --bg-main: #121212;
+    --bg-surface: #1a1a1a;
+    --bg-navbar: #161616;
+    --text-main: #e0e0e0;
+    --text-muted: #a0a0a0;
+    --accent-primary: #8b0000; /* Dark Crimson / Burgundy */
+    --accent-hover: #a52a2a;
+    --border-color: #2c2c2c;
+    --border-accent: #c53030;
+}
+
+body {
+    background-color: var(--bg-main) !important;
+    color: var(--text-main) !important;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* --- Navbar Styling --- */
+.navbar {
+    background-color: var(--bg-navbar) !important;
+    border-bottom: 2px solid var(--border-accent) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.navbar-brand, .navbar-nav .nav-link {
+    color: var(--text-main) !important;
+    transition: color 0.2s ease-in-out;
+}
+
+    .navbar-nav .nav-link:hover, .navbar-brand:hover {
+        color: var(--accent-hover) !important;
+    }
+
+/* --- Footer Styling --- */
+footer.border-top {
+    background-color: var(--bg-navbar);
+    border-top: 1px solid var(--border-accent) !important;
+    color: var(--text-muted);
+}
+
+footer a {
+    color: var(--text-main);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+    footer a:hover {
+        color: var(--accent-hover);
+    }
+
+/* --- Main Container & Card Elements --- */
+.container {
+    background-color: transparent;
+}
+
+/* Kartu atau konten utama (jika menggunakan card Bootstrap) */
+.card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* --- Buttons --- */
+.btn-primary {
+    background-color: var(--accent-primary) !important;
+    border-color: var(--accent-primary) !important;
+    color: #ffffff !important;
+    transition: all 0.2s ease-in-out;
+    box-shadow: 0 2px 4px rgba(139, 0, 0, 0.4);
+}
+
+    .btn-primary:hover {
+        background-color: var(--accent-hover) !important;
+        border-color: var(--accent-hover) !important;
+        box-shadow: 0 4px 8px rgba(197, 48, 48, 0.6);
+        transform: translateY(-1px);
+    }
+
+/* --- Links Umum --- */
+a {
+    color: #e53e3e;
+    transition: color 0.2s ease;
+}
+
+    a:hover {
+        color: #fc8181;
+    }
+
+/* Container ukuran normal di dalam tabel */
+.game-cover-wrapper {
+    position: relative;
+    width: 60px;
+    height: 75px;
+    cursor: pointer;
+}
+
+    .game-cover-wrapper img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: all 0.25s ease-in-out;
+        border-radius: 4px;
+    }
+
+    /* Saat di-hover, gambar melayang dan membesar dengan pas tanpa terpotong */
+    .game-cover-wrapper:hover {
+        z-index: 9999;
+    }
+
+        .game-cover-wrapper:hover img {
+            position: absolute;
+            /* Geser posisi ke tengah-atas dari kursor */
+            top: -45px;
+            left: -10px;
+            /* Ukuran pas: tidak terlalu kecil, tidak menutupi layar */
+            width: 130px !important;
+            height: 165px !important;
+            max-width: none !important;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.95);
+            border: 2px solid #8B0000; /* Aksen merah tua ala Puppeteer */
+            background-color: #1a1a1a;
+        }

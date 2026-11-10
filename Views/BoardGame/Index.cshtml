@@ -1,0 +1,80 @@
+﻿@model IEnumerable<BoardGameLoungeHub.Models.BoardGame>
+
+@{
+    ViewData["Title"] = "Katalog Board Game";
+}
+
+<div class="container mt-4">
+    <h2 class="text-light fw-bold">Katalog Board Game The Puppeteer</h2>
+    <p class="text-muted">Daftar boardgame yang tersedia untuk dimainkan.</p>
+
+    <div class="table-responsive">
+        <table class="table table-dark table-striped table-bordered align-middle mt-3 border-secondary">
+            <thead class="table-dark border-secondary">
+                <tr>
+                    <th scope="col" style="width: 90px;">Cover</th>
+                    <th scope="col">Judul Game</th>
+                    <th scope="col">Difficulty</th>
+                    <th scope="col">Kategori</th>
+                    <th scope="col">Jumlah Pemain</th>
+                    <th scope="col">Stok Tersedia</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var game in Model)
+                {
+                    <tr>
+                        <!-- Kolom Gambar / Cover -->
+                        <td>
+                            <div class="game-cover-wrapper">
+                                <img src="~/images/@game.GambarUrl"
+                                     alt="@game.Judul"
+                                     class="bg-dark border-secondary" />
+                            </div>
+                        </td>
+
+                        <!-- Judul Game -->
+                        <td class="fw-bold text-light">@game.Judul</td>
+
+                        <!-- Kolom Difficulty -->
+                        <td>
+                            @{
+                                // Menentukan warna badge berdasarkan teks difficulty
+                                var badgeClass = "bg-secondary"; // Default jika tidak cocok
+                                var diffText = game.Difficulty?.ToLower() ?? "";
+
+                                if (diffText.Contains("easy"))
+                                {
+                                    badgeClass = "bg-success"; // Hijau untuk Easy
+                                }
+                                else if (diffText.Contains("medium"))
+                                {
+                                    badgeClass = "bg-warning text-dark"; // Kuning untuk Medium
+                                }
+                                else if (diffText.Contains("hard") || diffText.Contains("complex"))
+                                {
+                                    badgeClass = "bg-danger"; // Merah untuk Hard / Complex
+                                }
+                            }
+
+                            <span class="badge @badgeClass fw-bold px-2 py-1">@game.Difficulty</span>
+                        </td>
+
+                        <!-- Kategori -->
+                        <td>@game.Kategori</td>
+
+                        <!-- Jumlah Pemain -->
+                        <td>@game.JumlahPemain</td>
+
+                        <!-- Stok Tersedia -->
+                        <td>
+                            <span class="badge bg-@(game.StokTersedia > 0 ? "success" : "danger")">
+                                @game.StokTersedia Unit
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
