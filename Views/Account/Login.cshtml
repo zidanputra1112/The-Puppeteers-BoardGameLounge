@@ -1,0 +1,86 @@
+﻿@{
+    ViewData["Title"] = "Login Akses";
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card p-4 border-secondary shadow-lg">
+                <div class="text-center mb-3">
+                    <i class="bi bi-shield-lock-fill text-danger fs-1"></i>
+                    <h3 class="fw-bold text-light mt-2 mb-1">Gerbang The Puppeteer</h3>
+                    <p class="text-muted small">Masuk untuk menyewa permainan, mengelola meja DM, atau mengatur katalog.</p>
+                </div>
+
+                @if (TempData["PesanError"] != null)
+                {
+                    <div class="alert alert-danger py-2 small">@TempData["PesanError"]</div>
+                }
+                @if (ViewBag.ErrorLogin != null)
+                {
+                    <div class="alert alert-danger py-2 small">@ViewBag.ErrorLogin</div>
+                }
+
+                <form asp-action="Login" method="post">
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+                    <div class="mb-3">
+                        <label class="form-label text-light small">Username</label>
+                        <input type="text" name="username" required
+                               class="form-control bg-dark text-light border-secondary"
+                               placeholder="admin, dm, atau player" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-light small">Password</label>
+                        <input type="password" name="password" required
+                               class="form-control bg-dark text-light border-secondary"
+                               placeholder="••••••••" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-bold py-2">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Masuk Sekarang
+                    </button>
+                </form>
+
+                <hr class="border-secondary my-4" />
+
+                <!-- Pintasan Demo Presentasi (3 Role) -->
+                <div class="p-3 rounded bg-dark border border-secondary">
+                    <div class="small text-uppercase text-warning fw-bold mb-2 text-center">
+                        <i class="bi bi-lightning-charge-fill me-1"></i> Demo Cepat (1-Klik)
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <form asp-action="QuickLogin" method="post">
+                                <input type="hidden" name="role" value="Admin" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm w-100 fw-bold">
+                                    <i class="bi bi-shield-lock me-1"></i> Admin
+                                </button>
+                            </form>
+                        </div>
+                        <div class="col-4">
+                            <form asp-action="QuickLogin" method="post">
+                                <input type="hidden" name="role" value="DM" />
+                                <button type="submit" class="btn btn-outline-warning btn-sm w-100 fw-bold">
+                                    <i class="bi bi-dice-20 me-1"></i> DM
+                                </button>
+                            </form>
+                        </div>
+                        <div class="col-4">
+                            <form asp-action="QuickLogin" method="post">
+                                <input type="hidden" name="role" value="User" />
+                                <button type="submit" class="btn btn-outline-info btn-sm w-100 fw-bold">
+                                    <i class="bi bi-person me-1"></i> Member
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="text-muted text-center mt-2" style="font-size: 0.72rem;">
+                        Manual: <code>admin/admin123</code> • <code>dm/dm123</code> • <code>player/player123</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,55 +1,184 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@using Microsoft.AspNetCore.Http
+@{
+    var currentController = ViewContext.RouteData.Values["Controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["Action"]?.ToString();
+
+    var userRole = Context.Session.GetString("UserRole") ?? "Guest";
+    var username = Context.Session.GetString("Username") ?? "Pengunjung";
+    bool isAdmin = userRole == "Admin";
+    bool isDM = userRole == "DM";
+    bool sudahLogin = userRole == "User" || isDM || isAdmin;
+}
+<!DOCTYPE html>
+<html lang="id">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - The Puppeteer </title>
+    <title>@ViewData["Title"] - The Puppeteer Lounge</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/BoardGameLoungeHub.styles.css" asp-append-version="true" />
 </head>
 <body class="bg-dark text-light">
-    <!-- Tambahkan kelas bg-dark dan text-light di sini -->
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark box-shadow mb-3">
-            <!-- Ubah navbar-light menjadi navbar-dark -->
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">The Puppeteer</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="BoardGame" asp-action="Index">Katalog Game</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
 
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+    <div class="d-flex min-vh-100">
+        <!-- SIDEBAR NAVIGASI -->
+        <aside class="sidebar d-flex flex-column flex-shrink-0 p-3 border-end border-secondary">
+            <a asp-controller="Home" asp-action="Index" class="d-flex align-items-center mb-3 text-light text-decoration-none">
+                <i class="bi bi-dice-5-fill text-danger fs-3 me-2"></i>
+                <div>
+                    <span class="fs-5 fw-bold d-block lh-1">The Puppeteer</span>
+                    <small class="text-muted" style="font-size: 0.72rem;">Board Game Lounge Hub</small>
+                </div>
+            </a>
+
+            <hr class="border-secondary" />
+
+            <ul class="nav nav-pills flex-column mb-auto gap-1">
+                <li class="nav-item">
+                    @if (currentController == "Home" && currentAction == "Index")
+                    {
+                        <span class="nav-link active-sidebar fw-bold">
+                            <i class="bi bi-house-door-fill me-2"></i> Beranda Utama
+                        </span>
+                    }
+                    else
+                    {
+                        <a asp-controller="Home" asp-action="Index" class="nav-link text-light sidebar-link">
+                            <i class="bi bi-house-door me-2"></i> Beranda Utama
+                        </a>
+                    }
+                </li>
+
+                <li class="nav-item">
+                    @if (currentController == "BoardGame" && currentAction == "Index")
+                    {
+                        <span class="nav-link active-sidebar fw-bold">
+                            <i class="bi bi-grid-fill me-2"></i> Katalog Board Game
+                        </span>
+                    }
+                    else
+                    {
+                        <a asp-controller="BoardGame" asp-action="Index" class="nav-link text-light sidebar-link">
+                            <i class="bi bi-grid me-2"></i> Katalog Board Game
+                        </a>
+                    }
+                </li>
+
+                <li class="nav-item">
+                    @if (currentController == "Session" && currentAction == "Index")
+                    {
+                        <span class="nav-link active-sidebar fw-bold">
+                            <i class="bi bi-dice-6-fill me-2"></i> Sewa DM & Cari Sesi
+                        </span>
+                    }
+                    else
+                    {
+                        <a asp-controller="Session" asp-action="Index" class="nav-link text-light sidebar-link">
+                            <i class="bi bi-dice-6 me-2"></i> Sewa DM & Cari Sesi
+                        </a>
+                    }
+                </li>
+
+                @if (sudahLogin)
+                {
+                    <li class="nav-item">
+                        @if (currentController == "BoardGame" && currentAction == "RiwayatSewa")
+                        {
+                            <span class="nav-link active-sidebar fw-bold">
+                                <i class="bi bi-journal-bookmark-fill me-2"></i> @(isAdmin ? "Log Transaksi Sewa" : "Sewaan Saya")
+                            </span>
+                        }
+                        else
+                        {
+                            <a asp-controller="BoardGame" asp-action="RiwayatSewa" class="nav-link text-light sidebar-link">
+                                <i class="bi bi-journal-bookmark me-2"></i> @(isAdmin ? "Log Transaksi Sewa" : "Sewaan Saya")
+                            </a>
+                        }
+                    </li>
+                }
+
+                @if (isAdmin)
+                {
+                    <li class="nav-item mt-2">
+                        <small class="text-uppercase text-danger px-3 fw-bold" style="font-size: 0.7rem;">Manajemen Admin</small>
+                    </li>
+                    <li class="nav-item">
+                        @if (currentController == "BoardGame" && currentAction == "Create")
+                        {
+                            <span class="nav-link active-sidebar fw-bold">
+                                <i class="bi bi-plus-circle-fill me-2"></i> Tambah Koleksi
+                            </span>
+                        }
+                        else
+                        {
+                            <a asp-controller="BoardGame" asp-action="Create" class="nav-link text-light sidebar-link">
+                                <i class="bi bi-plus-circle me-2"></i> Tambah Koleksi
+                            </a>
+                        }
+                    </li>
+
+                    <li class="nav-item mt-3">
+                        <small class="text-uppercase text-muted px-3 fw-bold" style="font-size: 0.7rem;">Developer & API</small>
+                    </li>
+                    <li class="nav-item">
+                        <a href="/api/boardgameapi" target="_blank" class="nav-link text-light sidebar-link">
+                            <i class="bi bi-braces me-2 text-warning"></i> JSON REST API
+                        </a>
+                    </li>
+                }
+            </ul>
+
+            <!-- KOTAK STATUS AKUN & LOGIN / LOGOUT -->
+            <div class="p-2 mb-2 rounded bg-dark border border-secondary">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small text-light fw-bold text-truncate">
+                        <i class="bi @(isAdmin ? "bi-shield-fill-check text-danger" : (isDM ? "bi-dice-20-fill text-warning" : (sudahLogin ? "bi-person-check-fill text-info" : "bi-person-circle text-muted"))) me-1"></i>
+                        @username
+                    </span>
+                    <span class="badge @(isAdmin ? "bg-danger" : (isDM ? "bg-warning text-dark" : (sudahLogin ? "bg-info text-dark" : "bg-secondary")))" style="font-size: 0.65rem;">
+                        @(userRole == "User" ? "Member" : userRole)
+                    </span>
+                </div>
+
+                @if (userRole == "Guest")
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-sm w-100">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                    </a>
+                }
+                else
+                {
+                    <div class="d-flex gap-1">
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-warning btn-sm flex-grow-1" style="font-size: 0.75rem;">
+                            Ganti Akun
+                        </a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Logout">
+                                <i class="bi bi-box-arrow-right"></i>
+                            </button>
+                        </form>
+                    </div>
+                }
+            </div>
+
+            <hr class="border-secondary my-2" />
+            <div class="text-muted small px-2">
+                <div>© 2026 ZMoody</div>
+                <div style="font-size: 0.75rem;">PBO II • ASP.NET Core MVC</div>
+            </div>
+        </aside>
+
+        <!-- AREA KONTEN UTAMA -->
+        <div class="flex-grow-1 d-flex flex-column overflow-hidden">
+            <main role="main" class="flex-grow-1 p-4">
+                @RenderBody()
+            </main>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted py-3">
-        <div class="container text-center">
-            &copy; 2026 - BoardGameLoungeHub - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
-
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/css/bootstrap.bundle.min.js"></script> <!-- Pastikan script bootstrap terhubung dengan benar -->
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

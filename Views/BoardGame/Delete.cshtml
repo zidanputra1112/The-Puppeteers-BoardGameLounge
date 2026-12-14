@@ -1,0 +1,37 @@
+﻿@model BoardGameLoungeHub.Models.BoardGame
+
+@{
+    ViewData["Title"] = "Hapus Board Game";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card p-4 border-danger">
+                <h2 class="fw-bold text-danger mb-2">Hapus Board Game</h2>
+                <p class="text-light">Apakah Anda yakin ingin menghapus koleksi board game ini secara permanen?</p>
+                <hr class="border-secondary" />
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-muted">Judul Game</dt>
+                    <dd class="col-sm-8 text-light fw-bold">@Model.Judul</dd>
+
+                    <dt class="col-sm-4 text-muted">Kategori</dt>
+                    <dd class="col-sm-8 text-light">@Model.Kategori</dd>
+
+                    <dt class="col-sm-4 text-muted">Difficulty</dt>
+                    <dd class="col-sm-8 text-light">@Model.Difficulty</dd>
+
+                    <dt class="col-sm-4 text-muted">Stok Tersedia</dt>
+                    <dd class="col-sm-8 text-light">@Model.StokTersedia Unit</dd>
+                </dl>
+
+                <form asp-action="Delete" method="post" class="d-flex gap-2">
+                    <input type="hidden" asp-for="Id" />
+                    <button type="submit" class="btn btn-danger px-4">Ya, Hapus</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Batal</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,131 @@
+﻿@using Microsoft.AspNetCore.Http
+@model IEnumerable<BoardGameLoungeHub.Models.RentalTransaction>
+
+@{
+    bool isAdmin = Context.Session.GetString("UserRole") == "Admin";
+    ViewData["Title"] = isAdmin ? "Log Transaksi Sewa (Admin)" : "Sewaan Saya";
+}
+
+<div class="container-fluid py-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+        <div>
+            <h2 class="text-light fw-bold mb-1">
+                <i class="bi bi-journal-bookmark-fill text-danger me-2"></i>
+                @(isAdmin ? "Log Seluruh Transaksi Penyewaan" : "Daftar Board Game yang Saya Sewa")
+            </h2>
+            <p class="text-muted mb-0">
+                @(isAdmin ? "Pantau seluruh sirkulasi peminjaman member dan kelola pengembalian unit." : "Kelola board game yang sedang Anda pinjam. Klik Kembalikan jika sesi sudah selesai.")
+            </p>
+        </div>
+        <span class="badge bg-dark border border-secondary text-light px-3 py-2 fs-6">
+            Total Transaksi: <span class="text-danger fw-bold">@Model.Count()</span>
+        </span>
+    </div>
+
+    @if (TempData["PesanSukses"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["PesanSukses"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["PesanError"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["PesanError"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="card p-5 text-center border-secondary">
+            <i class="bi bi-inbox text-muted fs-1 mb-2"></i>
+            <h5 class="text-light">Belum Ada Riwayat Penyewaan</h5>
+            <p class="text-muted mb-3">Belum ada transaksi penyewaan yang tercatat.</p>
+            <div>
+                <a asp-action="Index" class="btn btn-primary px-4">Jelajahi Katalog Game</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card border-secondary overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead class="border-bottom border-secondary text-uppercase small text-muted">
+                        <tr>
+                            <th class="ps-3">Board Game</th>
+                            @if (isAdmin)
+                            {
+                                <th>Penyewa</th>
+                            }
+                            <th>Paket</th>
+                            <th>Total Biaya</th>
+                            <th>Waktu Sewa</th>
+                            <th>Status</th>
+                            <th class="text-end pe-3">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            bool masihDisewa = item.Status == "Sedang Disewa";
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="~/images/@(item.BoardGame?.GambarUrl ?? "puppeteer.png")"
+                                             class="rounded border border-secondary"
+                                             style="width: 42px; height: 42px; object-fit: cover;" />
+                                        <div>
+                                            <div class="fw-bold text-light">@(item.BoardGame?.Judul ?? "Game Dihapus")</div>
+                                            <small class="text-muted">@item.BoardGame?.Kategori</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                @if (isAdmin)
+                                {
+                                    <td>
+                                        <span class="badge bg-dark border border-secondary text-info">
+                                            <i class="bi bi-person me-1"></i>@item.Penyewa
+                                        </span>
+                                    </td>
+                                }
+                                <td><span class="badge bg-secondary">@item.PaketSewa</span></td>
+                                <td class="fw-bold text-success">Rp @item.TotalBiaya.ToString("N0")</td>
+                                <td class="small text-muted">
+                                    <div>Pinjam: @item.TanggalSewa.ToString("dd MMM yyyy HH:mm")</div>
+                                    @if (item.TanggalKembali.HasValue)
+                                    {
+                                        <div class="text-info">Kembali: @item.TanggalKembali.Value.ToString("dd MMM yyyy HH:mm")</div>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @(masihDisewa ? "bg-warning text-dark" : "bg-success")">
+                                        @item.Status
+                                    </span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    @if (masihDisewa)
+                                    {
+                                        <form asp-action="Kembalikan" method="post" class="m-0">
+                                            <input type="hidden" name="rentalId" value="@item.Id" />
+                                            <button type="submit" class="btn btn-outline-success btn-sm fw-bold">
+                                                <i class="bi bi-arrow-return-left me-1"></i>
+                                                @(isAdmin ? "Force Return" : "Kembalikan")
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small"><i class="bi bi-check2-all text-success"></i> Selesai</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

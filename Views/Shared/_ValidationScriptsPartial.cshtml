@@ -1,2 +1,25 @@
 ﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
 <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+
+<script>
+    $(function () {
+        // Konfigurasi agar validasi berjalan real-time saat mengetik & berpindah kolom
+        $("form").each(function () {
+            var validator = $(this).data("validator");
+            if (validator) {
+                validator.settings.onkeyup = function (element) {
+                    $(element).valid();
+                };
+                validator.settings.onfocusout = function (element) {
+                    $(element).valid();
+                };
+                validator.settings.highlight = function (element, errorClass, validClass) {
+                    $(element).addClass("input-validation-error").removeClass("valid");
+                };
+                validator.settings.unhighlight = function (element, errorClass, validClass) {
+                    $(element).removeClass("input-validation-error").addClass("valid");
+                };
+            }
+        });
+    });
+</script>

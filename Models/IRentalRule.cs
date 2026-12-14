@@ -2,7 +2,6 @@
 {
     public interface IRentalRule
     {
-        // Method abstrak untuk menghitung tarif sewa harian
-        decimal HitungTarifSewa(int jumlahHari);
+        decimal HitungTarifSewa(string jenisPaket);
     }
 }

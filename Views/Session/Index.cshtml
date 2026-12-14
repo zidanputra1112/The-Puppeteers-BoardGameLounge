@@ -1,0 +1,832 @@
+﻿@using Microsoft.AspNetCore.Http
+@using BoardGameLoungeHub.Models
+@{
+    ViewData["Title"] = "Sewa DM & Cari Sesi";
+    var daftarDM = ViewBag.DaftarDM as List<DungeonMaster> ?? new List<DungeonMaster>();
+    var daftarSesi = ViewBag.DaftarSesi as List<GameSession> ?? new List<GameSession>();
+    var bookingSaya = ViewBag.BookingSaya as List<SessionBooking> ?? new List<SessionBooking>();
+
+    var userRole = Context.Session.GetString("UserRole") ?? "Guest";
+    var username = Context.Session.GetString("Username") ?? "";
+    bool isAdmin = userRole == "Admin";
+    bool isDM = userRole == "DM";
+    bool bisaKelolaSesi = isAdmin || isDM;
+    bool sudahLogin = userRole == "User" || bisaKelolaSesi;
+}
+
+<div class="container-fluid py-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+        <div>
+            <h2 class="text-light fw-bold mb-1">
+                <i class="bi bi-dice-20-fill text-danger me-2"></i>Sewa Dungeon Master & Open Table
+            </h2>
+            <p class="text-muted mb-0">
+                Bergabung ke meja petualangan terbuka (LFG) dengan karakter D&D kamu atau sewa Game Master pribadi.
+            </p>
+        </div>
+        @if (bisaKelolaSesi)
+        {
+            <button type="button" class="btn btn-danger fw-bold" data-bs-toggle="modal" data-bs-target="#modalBuatSesi">
+                <i class="bi bi-plus-circle me-1"></i> Buka Sesi Open Table
+            </button>
+        }
+    </div>
+
+    @if (TempData["PesanSukses"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["PesanSukses"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["PesanError"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["PesanError"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- BAGIAN 1: JADWAL OPEN TABLE (CARI SESI / LFG) -->
+    <h4 class="fw-bold text-light mb-3">
+        <i class="bi bi-calendar2-week text-warning me-2"></i>Meja Terbuka (Open Table / LFG)
+    </h4>
+    <div class="row row-cols-1 row-cols-lg-2 g-4 mb-5">
+        @foreach (var sesi in daftarSesi)
+        {
+            bool adalahPemilikMeja = isAdmin || (isDM && sesi.DungeonMaster != null && sesi.DungeonMaster.NamaDM.Equals(username, StringComparison.OrdinalIgnoreCase));
+            var bookingUserIni = sudahLogin ? sesi.Bookings.FirstOrDefault(b => b.Pemesan == username) : null;
+            bool userSudahJoin = bookingUserIni != null;
+            bool bisaBatalH1 = (sesi.JadwalMain - DateTime.Now).TotalHours >= 24;
+
+            <div class="col">
+                <div class="card h-100 p-4 @(adalahPemilikMeja ? "border-warning" : "border-secondary") d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-danger">@sesi.SistemGame</span>
+                            @if (adalahPemilikMeja)
+                            {
+                                <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>Meja Anda</span>
+                            }
+                        </div>
+                        <span class="badge @(sesi.Penuh ? "bg-secondary" : "bg-success")">
+                            @(sesi.Penuh ? "Kursi Penuh" : $"Tersisa {sesi.SisaKursi} dari {sesi.KuotaMaksimal} Kursi")
+                        </span>
+                    </div>
+
+                    <h5 class="fw-bold text-light mb-1">@sesi.JudulSesi</h5>
+                    <div class="small text-warning mb-2">
+                        <i class="bi bi-person-badge me-1"></i>Dipandu oleh <strong>@sesi.DungeonMaster?.NamaDM</strong>
+                        • <span class="text-muted">@sesi.LevelKarakter</span>
+                    </div>
+
+                    <p class="text-light opacity-75 small mb-3" style="line-height: 1.5;">
+                        @sesi.DeskripsiSingkat
+                    </p>
+
+                    <!-- ROSTER PARTY / PEMAIN YANG SUDAH JOIN -->
+                    <div class="p-2 px-3 rounded bg-dark border border-secondary mb-3">
+                        <div class="small text-muted mb-1 fw-bold">
+                            <i class="bi bi-people-fill text-info me-1"></i>
+                            Party di Meja Ini (@sesi.JumlahTerisiAktual / @sesi.KuotaMaksimal):
+                        </div>
+                        @if (!sesi.Bookings.Any())
+                        {
+                            <span class="small text-muted fst-italic">Belum ada petualang yang bergabung. Jadilah yang pertama!</span>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-column gap-1 mt-1">
+                                @foreach (var pemain in sesi.Bookings)
+                                {
+                                    bool iniSaya = pemain.Pemesan == username;
+                                    string nick = !string.IsNullOrWhiteSpace(pemain.NicknamePlayer) ? pemain.NicknamePlayer : pemain.Pemesan;
+                                    string charInfo = !string.IsNullOrWhiteSpace(pemain.NamaKarakter)
+                                        ? $"{pemain.NamaKarakter} ({pemain.Race} {pemain.CharClass})"
+                                        : "Petualang";
+
+                                    <div class="d-flex justify-content-between align-items-center small py-1 px-2 rounded @(iniSaya ? "bg-info bg-opacity-10 border border-info" : "bg-black bg-opacity-25")">
+                                        <span class="text-light">
+                                            <i class="bi bi-shield-shaded text-danger me-1"></i>
+                                            <strong>@nick</strong>: <span class="text-warning">@charInfo</span>
+                                        </span>
+                                        @if (iniSaya)
+                                        {
+                                            <span class="badge bg-info text-dark" style="font-size: 0.65rem;">Anda</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mt-auto pt-3 border-top border-secondary d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="small text-muted">
+                                <i class="bi bi-clock me-1"></i>@sesi.JadwalMain.ToString("ddd, dd MMM yyyy • HH:mm") WIB
+                            </div>
+                            <div class="fw-bold text-success fs-5">
+                                Rp @sesi.BiayaPerPemain.ToString("N0") <span class="small text-muted fw-normal">/pemain</span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            @if (adalahPemilikMeja)
+                            {
+                                <button type="button" class="btn btn-outline-warning btn-sm fw-bold px-3"
+                                        data-bs-toggle="modal" data-bs-target="#modalEditSesi-@sesi.Id">
+                                    <i class="bi bi-pencil-square me-1"></i> Edit & Kelola Meja
+                                </button>
+                            }
+
+                            @if (!adalahPemilikMeja)
+                            {
+                                @if (userSudahJoin && bookingUserIni != null)
+                                {
+                                    @if (bisaBatalH1)
+                                    {
+                                        <form asp-action="BatalkanBooking" method="post" class="m-0"
+                                              onsubmit="return confirm('Batalkan keikutsertaan Anda di sesi ini?');">
+                                            <input type="hidden" name="bookingId" value="@bookingUserIni.Id" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm fw-bold px-3">
+                                                <i class="bi bi-x-circle me-1"></i> Batalkan (H-1)
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="Batas pembatalan H-1 sudah lewat">
+                                            <i class="bi bi-lock me-1"></i> Terdaftar (Lewat H-1)
+                                        </button>
+                                    }
+                                }
+                                else if (sudahLogin)
+                                {
+                                    <button type="button" class="btn btn-primary fw-bold px-4"
+                                            data-bs-toggle="modal" data-bs-target="#modalGabungSesi-@sesi.Id"
+                                            @(sesi.Penuh ? "disabled" : "")>
+                                        <i class="bi bi-person-plus-fill me-1"></i> @(sesi.Penuh ? "Penuh" : "Gabung Meja")
+                                    </button>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Account" asp-action="Login"
+                                       asp-route-returnUrl="@Url.Action("Index", "Session")"
+                                       class="btn btn-outline-warning btn-sm fw-bold px-3 py-2">
+                                        <i class="bi bi-lock-fill me-1"></i> Login untuk Gabung
+                                    </a>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL GABUNG MEJA + FORM KARAKTER D&D 5e (PHB & HOMEBREW) -->
+            @if (sudahLogin && !adalahPemilikMeja && !userSudahJoin && !sesi.Penuh)
+            {
+                <div class="modal fade" id="modalGabungSesi-@sesi.Id" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-lg modal-dialog-centered">
+                        <div class="modal-content bg-dark text-light border-danger">
+                            <div class="modal-header border-secondary">
+                                <div>
+                                    <h5 class="modal-title fw-bold text-light">
+                                        <i class="bi bi-person-vcard-fill text-danger me-2"></i>Pendaftaran Karakter: @sesi.JudulSesi
+                                    </h5>
+                                    <small class="text-muted">Lengkapi profil karakter D&D 5e (PHB 2014) atau masukkan opsi Homebrew-mu.</small>
+                                </div>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form asp-action="GabungSesi" method="post" class="dnd-char-form">
+                                <div class="modal-body">
+                                    <input type="hidden" name="sessionId" value="@sesi.Id" />
+
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold">Nickname Player <span class="text-danger">*</span></label>
+                                            <input type="text" name="nicknamePlayer" value="@username" required maxlength="40"
+                                                   class="form-control bg-dark text-light border-secondary"
+                                                   placeholder="Nama panggilanmu di meja" />
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold">Nama Karakter (Character Name) <span class="text-danger">*</span></label>
+                                            <input type="text" name="namaKarakter" required maxlength="60"
+                                                   class="form-control bg-dark text-light border-secondary"
+                                                   placeholder="cth: Vaelen Shadowstep" />
+                                        </div>
+                                    </div>
+
+                                    <!-- PILIHAN RACE (PHB 2014 + HOMEBREW) -->
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-bold">Race (PHB 2014) <span class="text-danger">*</span></label>
+                                        <select name="racePilihan" class="form-select bg-dark text-light border-secondary race-select" required>
+                                            <optgroup label="Dwarf">
+                                                <option value="Hill Dwarf">Hill Dwarf</option>
+                                                <option value="Mountain Dwarf">Mountain Dwarf</option>
+                                            </optgroup>
+                                            <optgroup label="Elf">
+                                                <option value="High Elf">High Elf</option>
+                                                <option value="Wood Elf">Wood Elf</option>
+                                                <option value="Dark Elf (Drow)">Dark Elf (Drow)</option>
+                                            </optgroup>
+                                            <optgroup label="Halfling">
+                                                <option value="Lightfoot Halfling">Lightfoot Halfling</option>
+                                                <option value="Stout Halfling">Stout Halfling</option>
+                                            </optgroup>
+                                            <optgroup label="Human">
+                                                <option value="Human" selected>Human</option>
+                                                <option value="Variant Human">Variant Human</option>
+                                            </optgroup>
+                                            <optgroup label="Exotic / Other PHB Races">
+                                                <option value="Dragonborn">Dragonborn</option>
+                                                <option value="Forest Gnome">Forest Gnome</option>
+                                                <option value="Rock Gnome">Rock Gnome</option>
+                                                <option value="Half-Elf">Half-Elf</option>
+                                                <option value="Half-Orc">Half-Orc</option>
+                                                <option value="Tiefling">Tiefling</option>
+                                            </optgroup>
+                                            <optgroup label="Custom / Homebrew">
+                                                <option value="Lainnya">Lainnya (Isi Race Homebrew Sendiri...)</option>
+                                            </optgroup>
+                                        </select>
+                                        <input type="text" name="raceCustom"
+                                               class="form-control form-control-sm bg-dark text-warning border-warning mt-2 d-none race-custom-input"
+                                               placeholder="Ketik nama Race Homebrew (cth: Aasimar, Tabaxi, Warforged)..." />
+                                    </div>
+
+                                    <!-- PILIHAN CLASS & SUBCLASS DINAMIS (PHB 2014 + HOMEBREW) -->
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold">Class (PHB 2014) <span class="text-danger">*</span></label>
+                                            <select name="classPilihan" class="form-select bg-dark text-light border-secondary class-select" required>
+                                                <option value="Barbarian">Barbarian</option>
+                                                <option value="Bard">Bard</option>
+                                                <option value="Cleric">Cleric</option>
+                                                <option value="Druid">Druid</option>
+                                                <option value="Fighter" selected>Fighter</option>
+                                                <option value="Monk">Monk</option>
+                                                <option value="Paladin">Paladin</option>
+                                                <option value="Ranger">Ranger</option>
+                                                <option value="Rogue">Rogue</option>
+                                                <option value="Sorcerer">Sorcerer</option>
+                                                <option value="Warlock">Warlock</option>
+                                                <option value="Wizard">Wizard</option>
+                                                <option value="Lainnya">Lainnya (Class Homebrew...)</option>
+                                            </select>
+                                            <input type="text" name="classCustom"
+                                                   class="form-control form-control-sm bg-dark text-warning border-warning mt-2 d-none class-custom-input"
+                                                   placeholder="Ketik Class Homebrew (cth: Artificer, Blood Hunter)..." />
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold">Subclass (Opsional / Jika Sudah Ada)</label>
+                                            <select name="subclassPilihan" class="form-select bg-dark text-light border-secondary subclass-select">
+                                                <!-- Diisi otomatis oleh JavaScript berdasarkan Class -->
+                                            </select>
+                                            <input type="text" name="subclassCustom"
+                                                   class="form-control form-control-sm bg-dark text-warning border-warning mt-2 d-none subclass-custom-input"
+                                                   placeholder="Ketik Subclass Homebrew..." />
+                                        </div>
+                                    </div>
+
+                                    <!-- BACKSTORY SINGKAT -->
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-bold">Backstory Singkat & Konsep Karakter</label>
+                                        <textarea name="backstorySingkat" rows="3" maxlength="400"
+                                                  class="form-control bg-dark text-light border-secondary"
+                                                  placeholder="Ceritakan secara singkat latar belakang, motivasi, atau kepribadian karaktermu (maks. 400 karakter)..."></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-secondary">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                                    <button type="submit" class="btn btn-primary fw-bold px-4">
+                                        <i class="bi bi-check2-circle me-1"></i> Konfirmasi & Gabung (Rp @sesi.BiayaPerPemain.ToString("N0"))
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- MODAL EDIT & KELOLA PEMAIN (Khusus DM Pemilik Meja & Admin) -->
+            @if (adalahPemilikMeja)
+            {
+                <div class="modal fade" id="modalEditSesi-@sesi.Id" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-centered">
+                        <div class="modal-content bg-dark text-light border-warning">
+                            <div class="modal-header border-secondary">
+                                <h5 class="modal-title fw-bold text-warning">
+                                    <i class="bi bi-sliders me-1"></i> Kelola Sesi & Lembar Karakter Party: @sesi.JudulSesi
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row g-4">
+                                    <div class="col-lg-5 border-end border-secondary">
+                                        <h6 class="fw-bold text-light mb-3">Edit Informasi Jadwal</h6>
+                                        <form asp-action="EditSesi" method="post">
+                                            <input type="hidden" name="id" value="@sesi.Id" />
+                                            <div class="mb-2">
+                                                <label class="form-label small">Judul Sesi</label>
+                                                <input type="text" name="judulSesi" value="@sesi.JudulSesi" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                            </div>
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-6">
+                                                    <label class="form-label small">Sistem Game</label>
+                                                    <input type="text" name="sistemGame" value="@sesi.SistemGame" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="form-label small">Level Karakter</label>
+                                                    <input type="text" name="levelKarakter" value="@sesi.LevelKarakter" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                                </div>
+                                            </div>
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-6">
+                                                    <label class="form-label small">Jadwal Main</label>
+                                                    <input type="datetime-local" name="jadwalMain" value="@sesi.JadwalMain.ToString("yyyy-MM-ddTHH:mm")" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                                </div>
+                                                <div class="col-3">
+                                                    <label class="form-label small">Kuota</label>
+                                                    <input type="number" name="kuotaMaksimal" value="@sesi.KuotaMaksimal" min="@Math.Max(2, sesi.JumlahTerisiAktual)" max="12" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                                </div>
+                                                <div class="col-3">
+                                                    <label class="form-label small">Biaya (Rp)</label>
+                                                    <input type="number" name="biayaPerPemain" value="@((int)sesi.BiayaPerPemain)" step="5000" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label small">Deskripsi Singkat</label>
+                                                <textarea name="deskripsiSingkat" rows="2" required class="form-control form-control-sm bg-dark text-light border-secondary">@sesi.DeskripsiSingkat</textarea>
+                                            </div>
+                                            <button type="submit" class="btn btn-warning text-dark btn-sm fw-bold w-100">
+                                                <i class="bi bi-save me-1"></i> Simpan Perubahan Sesi
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <!-- Daftar Detail Karakter & Backstory Pemain untuk DM -->
+                                    <div class="col-lg-7 d-flex flex-column">
+                                        <h6 class="fw-bold text-light mb-2">
+                                            Daftar Karakter Party (@sesi.JumlahTerisiAktual/@sesi.KuotaMaksimal)
+                                        </h6>
+                                        <p class="small text-muted mb-2">Lihat detail ras, kelas, subclass, dan backstory pemain yang terdaftar.</p>
+
+                                        @if (!sesi.Bookings.Any())
+                                        {
+                                            <div class="p-4 rounded bg-dark border border-secondary text-center text-muted small my-auto">
+                                                Belum ada peserta yang mendaftar.
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="d-flex flex-column gap-2 mb-3" style="max-height: 300px; overflow-y: auto;">
+                                                @foreach (var p in sesi.Bookings)
+                                                {
+                                                    <div class="p-3 rounded bg-dark border border-secondary">
+                                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                                            <div>
+                                                                <span class="badge bg-info text-dark me-1">@(p.NicknamePlayer ?? p.Pemesan)</span>
+                                                                <strong class="text-light">@(p.NamaKarakter ?? "Tanpa Nama")</strong>
+                                                                <div class="small text-warning mt-1">
+                                                                    @p.Race • @p.CharClass @(!string.IsNullOrWhiteSpace(p.Subclass) ? $"({p.Subclass})" : "")
+                                                                </div>
+                                                            </div>
+                                                            <form asp-action="KeluarkanPemain" method="post" class="m-0">
+                                                                <input type="hidden" name="bookingId" value="@p.Id" />
+                                                                <input type="hidden" name="sessionId" value="@sesi.Id" />
+                                                                <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Keluarkan dari meja">
+                                                                    <i class="bi bi-person-x"></i>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                        @if (!string.IsNullOrWhiteSpace(p.BackstorySingkat))
+                                                        {
+                                                            <p class="small text-muted fst-italic mb-0 mt-2 border-top border-secondary pt-1">
+                                                                "@p.BackstorySingkat"
+                                                            </p>
+                                                        }
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+
+                                        <div class="mt-auto pt-2 border-top border-secondary">
+                                            <form asp-action="HapusSesi" method="post" onsubmit="return confirm('Yakin ingin membatalkan dan menghapus sesi ini?');">
+                                                <input type="hidden" name="id" value="@sesi.Id" />
+                                                <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                                    <i class="bi bi-trash me-1"></i> Batalkan & Hapus Sesi
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- BAGIAN 2: DAFTAR DUNGEON MASTER -->
+    <h4 class="fw-bold text-light mb-3">
+        <i class="bi bi-stars text-danger me-2"></i>Sewa Dungeon Master Pribadi
+    </h4>
+    <div class="row row-cols-1 row-cols-md-2 g-4 mb-5">
+        @foreach (var dm in daftarDM)
+        {
+            bool adalahProfilSaya = isAdmin || (isDM && dm.NamaDM.Equals(username, StringComparison.OrdinalIgnoreCase));
+
+            <div class="col">
+                <div class="card h-100 p-4 @(adalahProfilSaya ? "border-warning" : "border-secondary")">
+                    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                        <div class="d-flex gap-3 align-items-center">
+                            <img src="~/images/@dm.FotoUrl" alt="@dm.NamaDM"
+                                 class="rounded-circle border border-danger p-1 bg-dark"
+                                 style="width: 72px; height: 72px; object-fit: cover;" />
+                            <div>
+                                <h5 class="fw-bold text-light mb-1">@dm.NamaDM</h5>
+                                <div class="small text-danger fw-bold">@dm.SpesialisasiSistem</div>
+                                <small class="text-muted"><i class="bi bi-award me-1"></i>Pengalaman @dm.Pengalaman • @dm.GayaBermain</small>
+                            </div>
+                        </div>
+
+                        @if (adalahProfilSaya)
+                        {
+                            <button type="button" class="btn btn-outline-warning btn-sm fw-bold"
+                                    data-bs-toggle="modal" data-bs-target="#modalEditDM-@dm.Id">
+                                <i class="bi bi-person-lines-fill me-1"></i> Edit Portofolio
+                            </button>
+                        }
+                    </div>
+
+                    <p class="text-light opacity-75 small mb-3">@dm.Bio</p>
+
+                    <div class="mt-auto pt-3 border-top border-secondary d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted d-block">Tarif Private Session (1 Grup)</small>
+                            <span class="fw-bold text-light fs-5">Rp @dm.TarifPerSesi.ToString("N0")</span>
+                            <span class="small text-muted">/sesi</span>
+                        </div>
+
+                        @if (sudahLogin)
+                        {
+                            <button type="button" class="btn btn-outline-danger fw-bold px-3"
+                                    data-bs-toggle="modal" data-bs-target="#modalSewaDM-@dm.Id">
+                                <i class="bi bi-calendar-check me-1"></i> Booking DM
+                            </button>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login"
+                               asp-route-returnUrl="@Url.Action("Index", "Session")"
+                               class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-lock-fill me-1"></i> Login untuk Booking
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @if (adalahProfilSaya)
+            {
+                <div class="modal fade" id="modalEditDM-@dm.Id" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content bg-dark text-light border-warning">
+                            <div class="modal-header border-secondary">
+                                <h5 class="modal-title fw-bold text-warning">
+                                    <i class="bi bi-person-badge me-1"></i> Edit Portofolio: @dm.NamaDM
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form asp-action="EditProfilDM" method="post" enctype="multipart/form-data">
+                                <div class="modal-body">
+                                    <input type="hidden" name="id" value="@dm.Id" />
+                                    <div class="mb-2">
+                                        <label class="form-label small">Foto Profil / Avatar (Opsional)</label>
+                                        <input type="file" name="fotoFile" accept="image/*" class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small">Spesialisasi Sistem TTRPG</label>
+                                        <input type="text" name="spesialisasiSistem" value="@dm.SpesialisasiSistem" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                    </div>
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-6">
+                                            <label class="form-label small">Gaya Bermain</label>
+                                            <input type="text" name="gayaBermain" value="@dm.GayaBermain" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                        </div>
+                                        <div class="col-3">
+                                            <label class="form-label small">Pengalaman</label>
+                                            <input type="text" name="pengalaman" value="@dm.Pengalaman" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                        </div>
+                                        <div class="col-3">
+                                            <label class="form-label small">Tarif/Sesi</label>
+                                            <input type="number" name="tarifPerSesi" value="@((int)dm.TarifPerSesi)" step="10000" required class="form-control form-control-sm bg-dark text-light border-secondary" />
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small">Bio & Portofolio Kampanye</label>
+                                        <textarea name="bio" rows="3" required class="form-control form-control-sm bg-dark text-light border-secondary">@dm.Bio</textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-secondary">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                                    <button type="submit" class="btn btn-warning text-dark btn-sm fw-bold">Simpan Portofolio</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (sudahLogin)
+            {
+                <div class="modal fade" id="modalSewaDM-@dm.Id" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content bg-dark text-light border-secondary">
+                            <div class="modal-header border-secondary">
+                                <h5 class="modal-title fw-bold">Booking @dm.NamaDM</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form asp-action="SewaDM" method="post">
+                                <div class="modal-body">
+                                    <input type="hidden" name="dmId" value="@dm.Id" />
+                                    <div class="mb-3">
+                                        <label class="form-label small">Tanggal & Jam Main</label>
+                                        <input type="datetime-local" name="tanggalMain" required
+                                               value="@DateTime.Now.AddDays(2).ToString("yyyy-MM-ddTHH:00")"
+                                               class="form-control bg-dark text-light border-secondary" />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small">Sistem TTRPG</label>
+                                        <select name="sistemPilihan" class="form-select bg-dark text-light border-secondary">
+                                            <option value="D&D 5e (2014)">D&D 5e (2014)</option>
+                                            <option value="Call of Cthulhu">Call of Cthulhu</option>
+                                            <option value="One-Shot Homebrew">One-Shot Homebrew</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small">Catatan Grup (Jumlah pemain / request tema)</label>
+                                        <input type="text" name="catatanGrup"
+                                               class="form-control bg-dark text-light border-secondary"
+                                               placeholder="cth: 4 orang pemula, minta tema misteri" />
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-secondary">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                                    <button type="submit" class="btn btn-danger fw-bold">
+                                        Konfirmasi Booking (Rp @dm.TarifPerSesi.ToString("N0"))
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- BAGIAN 3: RIWAYAT BOOKING SESI & DM -->
+    @if (sudahLogin && bookingSaya.Any())
+    {
+        <h4 class="fw-bold text-light mb-3">
+            <i class="bi bi-ticket-perforated text-info me-2"></i>
+            @(bisaKelolaSesi ? "Semua Reservasi Sesi & DM Masuk" : "Tiket Sesi & Booking DM Saya")
+        </h4>
+        <div class="card border-secondary overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead class="border-bottom border-secondary small text-uppercase text-muted">
+                        <tr>
+                            <th class="ps-3">Tipe</th>
+                            @if (bisaKelolaSesi)
+                            {
+                                <th>Pemesan</th>
+                            }
+                            <th>Detail Sesi / Karakter</th>
+                            <th>Jadwal Main</th>
+                            <th>Biaya</th>
+                            <th>Status</th>
+                            <th class="pe-3 text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in bookingSaya)
+                        {
+                            bool bisaBatal = (b.TanggalJadwal - DateTime.Now).TotalHours >= 24;
+                            <tr>
+                                <td class="ps-3"><span class="badge bg-secondary">@b.TipeBooking</span></td>
+                                @if (bisaKelolaSesi)
+                                {
+                                    <td class="text-info fw-bold">@b.Pemesan</td>
+                                }
+                                <td class="text-light fw-bold">@b.Keterangan</td>
+                                <td class="small text-muted">@b.TanggalJadwal.ToString("dd MMM yyyy • HH:mm") WIB</td>
+                                <td class="text-success fw-bold">Rp @b.TotalBiaya.ToString("N0")</td>
+                                <td><span class="badge bg-success">@b.Status</span></td>
+                                <td class="pe-3 text-end">
+                                    @if (b.Pemesan == username || isAdmin)
+                                    {
+                                        if (bisaBatal)
+                                        {
+                                            <form asp-action="BatalkanBooking" method="post" class="m-0"
+                                                  onsubmit="return confirm('Yakin ingin membatalkan reservasi ini?');">
+                                                <input type="hidden" name="bookingId" value="@b.Id" />
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    Batalkan (H-1)
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small" title="Pembatalan maksimal H-1 (24 jam sebelum sesi)">Lewat Batas H-1</span>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- MODAL DM / ADMIN: BUKA SESI OPEN TABLE BARU -->
+@if (bisaKelolaSesi)
+{
+    <div class="modal fade" id="modalBuatSesi" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-light border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold text-danger">Buka Jadwal Open Table Baru</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-action="BuatSesiBaru" method="post">
+                    <div class="modal-body">
+                        <div class="mb-2">
+                            <label class="form-label small">Judul Sesi / Petualangan</label>
+                            <input type="text" name="judulSesi" required class="form-control bg-dark text-light border-secondary" placeholder="cth: Curse of Strahd Intro" />
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small">Dungeon Master</label>
+                                <select name="dungeonMasterId" class="form-select bg-dark text-light border-secondary">
+                                    @foreach (var dm in daftarDM)
+                                    {
+                                        if (isAdmin || dm.NamaDM.Equals(username, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <option value="@dm.Id">@dm.NamaDM</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Sistem Game</label>
+                                <input type="text" name="sistemGame" value="D&D 5e (2014)" required class="form-control bg-dark text-light border-secondary" />
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small">Jadwal Main</label>
+                                <input type="datetime-local" name="jadwalMain" required value="@DateTime.Now.AddDays(4).ToString("yyyy-MM-ddTHH:00")" class="form-control bg-dark text-light border-secondary" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Level Karakter</label>
+                                <input type="text" name="levelKarakter" value="Level 3" required class="form-control bg-dark text-light border-secondary" />
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small">Kuota Kursi</label>
+                                <input type="number" name="kuotaMaksimal" value="5" min="2" max="10" required class="form-control bg-dark text-light border-secondary" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Biaya / Pemain (Rp)</label>
+                                <input type="number" name="biayaPerPemain" value="50000" step="5000" required class="form-control bg-dark text-light border-secondary" />
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Deskripsi Singkat</label>
+                            <textarea name="deskripsiSingkat" rows="2" required class="form-control bg-dark text-light border-secondary"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-danger fw-bold">Publikasikan Sesi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Database Lengkap Subclass D&D 5e (2014) Player's Handbook (PHB)
+            const phbSubclasses = {
+                "Barbarian": ["Path of the Berserker", "Path of the Totem Warrior"],
+                "Bard": ["College of Lore", "College of Valor"],
+                "Cleric": [
+                    "Knowledge Domain", "Life Domain", "Light Domain",
+                    "Nature Domain", "Tempest Domain", "Trickery Domain", "War Domain"
+                ],
+                "Druid": ["Circle of the Land", "Circle of the Moon"],
+                "Fighter": ["Battle Master", "Champion", "Eldritch Knight"],
+                "Monk": ["Way of Shadow", "Way of the Four Elements", "Way of the Open Hand"],
+                "Paladin": ["Oath of Devotion", "Oath of the Ancients", "Oath of Vengeance"],
+                "Ranger": ["Beast Master", "Hunter"],
+                "Rogue": ["Arcane Trickster", "Assassin", "Thief"],
+                "Sorcerer": ["Draconic Bloodline", "Wild Magic"],
+                "Warlock": ["The Archfey", "The Fiend", "The Great Old One"],
+                "Wizard": [
+                    "School of Abjuration", "School of Conjuration", "School of Divination",
+                    "School of Enchantment", "School of Evocation", "School of Illusion",
+                    "School of Necromancy", "School of Transmutation"
+                ]
+            };
+
+            document.querySelectorAll(".dnd-char-form").forEach(form => {
+                const raceSelect = form.querySelector(".race-select");
+                const raceCustom = form.querySelector(".race-custom-input");
+
+                const classSelect = form.querySelector(".class-select");
+                const classCustom = form.querySelector(".class-custom-input");
+
+                const subclassSelect = form.querySelector(".subclass-select");
+                const subclassCustom = form.querySelector(".subclass-custom-input");
+
+                // Toggle input manual jika Race = Lainnya
+                raceSelect.addEventListener("change", function () {
+                    if (this.value === "Lainnya") {
+                        raceCustom.classList.remove("d-none");
+                        raceCustom.required = true;
+                    } else {
+                        raceCustom.classList.add("d-none");
+                        raceCustom.required = false;
+                        raceCustom.value = "";
+                    }
+                });
+
+                // Perbarui daftar Subclass PHB berdasarkan Class yang dipilih
+                function updateSubclasses() {
+                    const selectedClass = classSelect.value;
+                    subclassSelect.innerHTML = "";
+
+                    // Opsi default jika karakter masih level rendah (belum pilih subclass)
+                    const optNone = document.createElement("option");
+                    optNone.value = "Belum Ada Subclass";
+                    optNone.textContent = "-- Belum Ada Subclass (Level 1-2) --";
+                    subclassSelect.appendChild(optNone);
+
+                    if (selectedClass === "Lainnya") {
+                        classCustom.classList.remove("d-none");
+                        classCustom.required = true;
+
+                        const optCustom = document.createElement("option");
+                        optCustom.value = "Lainnya";
+                        optCustom.textContent = "Lainnya (Isi Subclass Homebrew...)";
+                        optCustom.selected = true;
+                        subclassSelect.appendChild(optCustom);
+
+                        subclassCustom.classList.remove("d-none");
+                    } else {
+                        classCustom.classList.add("d-none");
+                        classCustom.required = false;
+                        classCustom.value = "";
+
+                        const subs = phbSubclasses[selectedClass] || [];
+                        subs.forEach(sub => {
+                            const opt = document.createElement("option");
+                            opt.value = sub;
+                            opt.textContent = sub;
+                            subclassSelect.appendChild(opt);
+                        });
+
+                        const optOther = document.createElement("option");
+                        optOther.value = "Lainnya";
+                        optOther.textContent = "Lainnya (Isi Subclass Homebrew...)";
+                        subclassSelect.appendChild(optOther);
+
+                        subclassCustom.classList.add("d-none");
+                        subclassCustom.value = "";
+                    }
+                }
+
+                subclassSelect.addEventListener("change", function () {
+                    if (this.value === "Lainnya") {
+                        subclassCustom.classList.remove("d-none");
+                    } else {
+                        subclassCustom.classList.add("d-none");
+                        subclassCustom.value = "";
+                    }
+                });
+
+                classSelect.addEventListener("change", updateSubclasses);
+                updateSubclasses();
+            });
+        });
+    </script>
+}

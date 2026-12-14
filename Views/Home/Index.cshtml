@@ -1,34 +1,62 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "Beranda Utama";
+    var userRole = Context.Session.GetString("UserRole") ?? "Guest";
+    bool isAdmin = userRole == "Admin";
+    bool sudahLogin = userRole == "User" || userRole == "DM" || isAdmin;
 }
 
-<div class="text-center mt-4">
-    <h1 class="display-4 fw-bold text-light mb-3">Selamat Datang di The Puppeteer by ZMoody</h1>
-    <p class="lead text-muted mb-4">A place for Boardgame Enthusiast, and TTRPG lover to weaving their fates .</p>
+<div class="container-fluid py-3">
+    <div class="card border-secondary p-4 p-lg-5 shadow-lg"
+         style="background: linear-gradient(135deg, #16161d 0%, #241318 100%);">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <h1 class="display-5 fw-bold text-light mb-3">
+                    Selamat Datang di <span class="text-danger">The Puppeteer</span> by ZMoody
+                </h1>
+                <p class="lead text-light opacity-75 mb-4">
+                    A place for Boardgame Enthusiasts and TTRPG lovers to weave their fates.
+                    Temukan koleksi permainan strategi hingga kampanye epik untuk meja petualanganmu berikutnya.
+                </p>
 
-    <!-- Menampilkan Karakter Puppeteer -->
-    <div class="character-container my-4">
-        <img src="~/images/puppeteer.png" alt="Ophiuchus The Puppeteer" class="img-fluid character-glow" style="max-height: 450px; object-fit: contain;" />
-    </div>
+                <div class="p-3 rounded bg-dark border border-secondary mb-4">
+                    <p class="fst-italic text-light mb-1">
+                        "Every living being has their own story, what's yours?"
+                    </p>
+                    <small class="text-muted">Come in and see for yourself what we got.</small>
+                </div>
 
-    <div class="mt-4">
-        <h3 class="text-light">"Every Living being has their own story, whats yours?"</h3>
-        <p class="text-light">Come in and see it for your self what we got.</p>
-        <a class="btn btn-primary btn-lg px-5 mt-3 shadow" asp-controller="BoardGame" asp-action="Index">Boardgames</a>
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-controller="BoardGame" asp-action="Index" class="btn btn-primary fw-bold px-4 py-2">
+                        <i class="bi bi-collection-play me-2"></i> Jelajahi Katalog Game
+                    </a>
+
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="BoardGame" asp-action="Create" class="btn btn-outline-light px-4 py-2">
+                            <i class="bi bi-plus-lg me-1"></i> Tambah Koleksi
+                        </a>
+                    }
+                    else if (sudahLogin)
+                    {
+                        <a asp-controller="BoardGame" asp-action="RiwayatSewa" class="btn btn-outline-info px-4 py-2">
+                            <i class="bi bi-journal-bookmark me-1"></i> Sewaan Saya
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-warning px-4 py-2">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-4 text-center">
+                <img src="~/images/puppeteer.png" alt="The Puppeteer"
+                     class="img-fluid"
+                     style="max-height: 360px; filter: drop-shadow(0 15px 25px rgba(0,0,0,0.85));" />
+            </div>
+        </div>
     </div>
 </div>
-
-/* --- Efek Visual Karakter Puppeteer --- */
-.character-container {
-    position: relative;
-    display: inline-block;
-}
-
-.character-glow {
-    filter: drop-shadow(0 10px 20px rgba(139, 0, 0, 0.4)) drop-shadow(0 0 15px rgba(80, 0, 120, 0.3));
-    transition: transform 0.3s ease-in-out;
-}
-
-.character-glow:hover {
-    transform: scale(1.02);
-}

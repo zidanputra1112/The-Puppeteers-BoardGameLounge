@@ -1,80 +1,236 @@
-﻿@model IEnumerable<BoardGameLoungeHub.Models.BoardGame>
+﻿@using Microsoft.AspNetCore.Http
+@model IEnumerable<BoardGameLoungeHub.Models.BoardGame>
 
 @{
     ViewData["Title"] = "Katalog Board Game";
+    bool isAdmin = Context.Session.GetString("UserRole") == "Admin";
 }
 
-<div class="container mt-4">
-    <h2 class="text-light fw-bold">Katalog Board Game The Puppeteer</h2>
-    <p class="text-muted">Daftar boardgame yang tersedia untuk dimainkan.</p>
+<div class="container-fluid py-2">
+    <!-- Header Katalog & Counter -->
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+        <div>
+            <h2 class="text-light fw-bold mb-1">Katalog Board Game The Puppeteer</h2>
+            <p class="text-muted mb-0">Pilih board game atau kampanye RPG untuk disewa dan dimainkan.</p>
+        </div>
+        <span class="badge bg-dark border border-secondary text-light px-3 py-2 fs-6">
+            Menampilkan <span id="visibleCountBadge" class="text-danger fw-bold">@Model.Count()</span> Koleksi
+        </span>
+    </div>
 
-    <div class="table-responsive">
-        <table class="table table-dark table-striped table-bordered align-middle mt-3 border-secondary">
-            <thead class="table-dark border-secondary">
-                <tr>
-                    <th scope="col" style="width: 90px;">Cover</th>
-                    <th scope="col">Judul Game</th>
-                    <th scope="col">Difficulty</th>
-                    <th scope="col">Kategori</th>
-                    <th scope="col">Jumlah Pemain</th>
-                    <th scope="col">Stok Tersedia</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var game in Model)
-                {
-                    <tr>
-                        <!-- Kolom Gambar / Cover -->
-                        <td>
-                            <div class="game-cover-wrapper">
-                                <img src="~/images/@game.GambarUrl"
-                                     alt="@game.Judul"
-                                     class="bg-dark border-secondary" />
+    @if (TempData["PesanSukses"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["PesanSukses"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Toolbar Pencarian & Filter Pills -->
+    <div class="card p-3 mb-4 border-secondary">
+        <div class="row g-3 align-items-center">
+            <!-- Input Pencarian Instan -->
+            <div class="col-lg-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-dark text-muted border-secondary">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="liveSearchInput" value="@ViewBag.Search"
+                           class="form-control bg-dark text-light border-secondary"
+                           placeholder="Cari judul board game..." />
+                    <button type="button" id="btnClearSearch" class="btn btn-outline-secondary d-none" title="Hapus pencarian">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tombol Pill Kategori -->
+            <div class="col-lg-7 d-flex flex-wrap gap-2 justify-content-lg-end" id="categoryPillGroup">
+                <button type="button" class="btn category-pill active" data-category="">Semua</button>
+                <button type="button" class="btn category-pill" data-category="Strategy">Strategy</button>
+                <button type="button" class="btn category-pill" data-category="Family">Family</button>
+                <button type="button" class="btn category-pill" data-category="Party">Party</button>
+                <button type="button" class="btn category-pill" data-category="Campaign / RPG">Campaign / RPG</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pesan Jika Hasil Filter Kosong -->
+    <div id="emptyFilterMessage" class="card p-5 text-center border-secondary @(Model.Any() ? "d-none" : "")">
+        <i class="bi bi-dice-5 text-muted fs-1 mb-2"></i>
+        <h5 class="text-light mb-1">Koleksi Tidak Ditemukan</h5>
+        <p class="text-muted mb-3">Tidak ada board game yang cocok dengan kata kunci atau kategori yang dipilih.</p>
+        <div>
+            <button type="button" id="btnResetAll" class="btn btn-outline-light btn-sm px-4">Tampilkan Semua</button>
+        </div>
+    </div>
+
+    <!-- Grid Kartu Katalog -->
+    <div id="gameGridContainer" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-4">
+        @foreach (var game in Model)
+        {
+            var badgeClass = "bg-secondary";
+            var diffText = game.Difficulty?.ToLower() ?? "";
+            if (diffText.Contains("easy")) badgeClass = "bg-success";
+            else if (diffText.Contains("medium")) badgeClass = "bg-warning text-dark";
+            else if (diffText.Contains("hard") || diffText.Contains("complex")) badgeClass = "bg-danger";
+
+            <div class="col game-item-col"
+                 data-title="@game.Judul.ToLower()"
+                 data-category="@game.Kategori">
+                <div class="card game-card h-100 d-flex flex-column">
+                    <!-- Panggung Cover Anti-Terpotong -->
+                    <div class="game-cover-stage">
+                        <img src="~/images/@game.GambarUrl" alt="@game.Judul" />
+                        <span class="badge @badgeClass position-absolute top-0 start-0 m-2 shadow-sm">
+                            @game.Difficulty
+                        </span>
+                        <span class="badge bg-@(game.StokTersedia > 0 ? "success" : "danger") position-absolute top-0 end-0 m-2 shadow-sm">
+                            @(game.StokTersedia > 0 ? $"{game.StokTersedia} Unit" : "Habis")
+                        </span>
+                    </div>
+
+                    <div class="card-body d-flex flex-column p-3">
+                        <!-- Metadata dengan Ikon -->
+                        <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                            <span><i class="bi bi-tag me-1 text-danger"></i>@game.Kategori</span>
+                            <span><i class="bi bi-people me-1"></i>@game.JumlahPemain</span>
+                        </div>
+
+                        <!-- Judul Game (Maksimal 2 baris rapi) -->
+                        <h5 class="card-title fw-bold text-light mb-1 game-title-clamp" title="@game.Judul">
+                            @game.Judul
+                        </h5>
+
+                        @if (game is BoardGameLoungeHub.Models.CampaignBoardGame cb)
+                        {
+                            <div class="small text-warning mb-2">
+                                <i class="bi bi-hourglass-split me-1"></i>Campaign (~@cb.EstimasiSesi Sesi)
                             </div>
-                        </td>
+                        }
+                        else
+                        {
+                            <div class="small text-muted mb-2">
+                                <i class="bi bi-lightning-charge me-1"></i>Single Session
+                            </div>
+                        }
 
-                        <!-- Judul Game -->
-                        <td class="fw-bold text-light">@game.Judul</td>
+                        <!-- Bagian Harga & Tombol Bawah -->
+                        <div class="mt-auto pt-2 border-top border-secondary">
+                            <div class="d-flex justify-content-between align-items-baseline mb-3">
+                                <span class="small text-muted">Tarif Sewa</span>
+                                <div>
+                                    <span class="text-light fw-bold fs-5">Rp @game.TarifHarian.ToString("N0")</span>
+                                    <span class="small text-muted">/hari</span>
+                                </div>
+                            </div>
 
-                        <!-- Kolom Difficulty -->
-                        <td>
-                            @{
-                                // Menentukan warna badge berdasarkan teks difficulty
-                                var badgeClass = "bg-secondary"; // Default jika tidak cocok
-                                var diffText = game.Difficulty?.ToLower() ?? "";
+                            <div class="d-flex flex-column gap-2">
+                                <a asp-action="Details" asp-route-id="@game.Id" class="btn btn-primary btn-sm fw-bold w-100 py-2">
+                                    <i class="bi bi-eye me-1"></i> Detail & Sewa
+                                </a>
 
-                                if (diffText.Contains("easy"))
+                                @if (isAdmin)
                                 {
-                                    badgeClass = "bg-success"; // Hijau untuk Easy
+                                    <div class="d-flex gap-2">
+                                        <form asp-action="QuickRestock" method="post" class="m-0 flex-grow-1">
+                                            <input type="hidden" name="id" value="@game.Id" />
+                                            <button type="submit" class="btn btn-outline-success btn-sm w-100 py-1 fw-bold" title="Quick Restock (+1 Unit)">
+                                                +1 Stok
+                                            </button>
+                                        </form>
+                                        <a asp-action="Edit" asp-route-id="@game.Id" class="btn btn-card-edit btn-sm px-3 py-1" title="Edit Data">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@game.Id" class="btn btn-card-delete btn-sm px-3 py-1" title="Hapus Game">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
                                 }
-                                else if (diffText.Contains("medium"))
-                                {
-                                    badgeClass = "bg-warning text-dark"; // Kuning untuk Medium
-                                }
-                                else if (diffText.Contains("hard") || diffText.Contains("complex"))
-                                {
-                                    badgeClass = "bg-danger"; // Merah untuk Hard / Complex
-                                }
-                            }
-
-                            <span class="badge @badgeClass fw-bold px-2 py-1">@game.Difficulty</span>
-                        </td>
-
-                        <!-- Kategori -->
-                        <td>@game.Kategori</td>
-
-                        <!-- Jumlah Pemain -->
-                        <td>@game.JumlahPemain</td>
-
-                        <!-- Stok Tersedia -->
-                        <td>
-                            <span class="badge bg-@(game.StokTersedia > 0 ? "success" : "danger")">
-                                @game.StokTersedia Unit
-                            </span>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const searchInput = document.getElementById("liveSearchInput");
+            const clearSearchBtn = document.getElementById("btnClearSearch");
+            const resetAllBtn = document.getElementById("btnResetAll");
+            const categoryPills = document.querySelectorAll(".category-pill");
+            const gameCards = document.querySelectorAll(".game-item-col");
+            const emptyMsg = document.getElementById("emptyFilterMessage");
+            const countBadge = document.getElementById("visibleCountBadge");
+
+            let activeCategory = "";
+
+            function filterGames() {
+                const keyword = searchInput.value.toLowerCase().trim();
+                let visibleCount = 0;
+
+                if (keyword.length > 0) {
+                    clearSearchBtn.classList.remove("d-none");
+                } else {
+                    clearSearchBtn.classList.add("d-none");
+                }
+
+                gameCards.forEach(card => {
+                    const title = card.getAttribute("data-title") || "";
+                    const category = card.getAttribute("data-category") || "";
+
+                    const matchTitle = title.includes(keyword);
+                    const matchCategory = activeCategory === "" || category === activeCategory;
+
+                    if (matchTitle && matchCategory) {
+                        card.classList.remove("d-none");
+                        visibleCount++;
+                    } else {
+                        card.classList.add("d-none");
+                    }
+                });
+
+                countBadge.textContent = visibleCount;
+
+                if (visibleCount === 0) {
+                    emptyMsg.classList.remove("d-none");
+                } else {
+                    emptyMsg.classList.add("d-none");
+                }
+            }
+
+            categoryPills.forEach(pill => {
+                pill.addEventListener("click", function () {
+                    categoryPills.forEach(p => p.classList.remove("active"));
+                    this.classList.add("active");
+                    activeCategory = this.getAttribute("data-category");
+                    filterGames();
+                });
+            });
+
+            searchInput.addEventListener("input", filterGames);
+
+            clearSearchBtn.addEventListener("click", function () {
+                searchInput.value = "";
+                filterGames();
+                searchInput.focus();
+            });
+
+            if (resetAllBtn) {
+                resetAllBtn.addEventListener("click", function () {
+                    searchInput.value = "";
+                    activeCategory = "";
+                    categoryPills.forEach(p => p.classList.remove("active"));
+                    categoryPills[0].classList.add("active");
+                    filterGames();
+                });
+            }
+
+            filterGames();
+        });
+    </script>
+}

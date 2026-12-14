@@ -1,0 +1,297 @@
+﻿@using Microsoft.AspNetCore.Http
+@model BoardGameLoungeHub.Models.BoardGame
+
+@{
+    ViewData["Title"] = Model.Judul;
+    string paketAktif = ViewBag.PaketDipilih ?? "Harian";
+    var userRole = Context.Session.GetString("UserRole") ?? "Guest";
+    bool isAdmin = userRole == "Admin";
+    bool isDM = userRole == "DM";
+    bool sudahLogin = userRole == "User" || isDM || isAdmin;
+}
+
+<div class="container-fluid py-2">
+    @if (TempData["PesanSukses"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["PesanSukses"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["PesanError"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["PesanError"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card p-4 border-secondary">
+        <div class="row g-4 align-items-start">
+            <div class="col-lg-4 text-center">
+                <div class="p-3 rounded border border-secondary" style="background: radial-gradient(circle at center, #262630 0%, #131318 100%);">
+                    <img src="~/images/@Model.GambarUrl" alt="@Model.Judul"
+                         class="img-fluid rounded"
+                         style="max-height: 360px; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.8));" />
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <h2 class="fw-bold text-light mb-0">@Model.Judul</h2>
+                    <span class="badge bg-@(Model.StokTersedia > 0 ? "success" : "danger") fs-6 px-3 py-2">
+                        @Model.StatusKetersediaan (@Model.StokTersedia Unit)
+                    </span>
+                </div>
+
+                <div class="mt-3 p-3 rounded bg-dark border border-secondary">
+                    <div class="small text-uppercase text-danger fw-bold mb-1">
+                        <i class="bi bi-book-half me-1"></i> Deskripsi Permainan
+                    </div>
+                    <p class="text-light mb-0" style="line-height: 1.6;">
+                        @(string.IsNullOrWhiteSpace(Model.Deskripsi) ? "Belum ada deskripsi untuk permainan ini." : Model.Deskripsi)
+                    </p>
+                </div>
+
+                <hr class="border-secondary my-3" />
+
+                <div class="row g-2 mb-4">
+                    <div class="col-sm-4">
+                        <div class="p-2 rounded bg-dark border border-secondary">
+                            <small class="text-muted d-block">Kategori</small>
+                            <span class="text-light fw-bold">@Model.Kategori</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="p-2 rounded bg-dark border border-secondary">
+                            <small class="text-muted d-block">Tingkat Kesulitan</small>
+                            <span class="text-light fw-bold">@Model.Difficulty</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="p-2 rounded bg-dark border border-secondary">
+                            <small class="text-muted d-block">Jumlah Pemain</small>
+                            <span class="text-light fw-bold">@Model.JumlahPemain</span>
+                        </div>
+                    </div>
+
+                    @if (Model is BoardGameLoungeHub.Models.CampaignBoardGame campaign)
+                    {
+                        <div class="col-12 mt-2">
+                            <div class="p-2 rounded bg-dark border border-warning">
+                                <small class="text-warning fw-bold">
+                                    <i class="bi bi-hourglass-split me-1"></i> Mode Kampanye: Estimasi @campaign.EstimasiSesi Sesi (Khusus paket Mingguan/Bulanan + Diskon 10%)
+                                </small>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <h5 class="text-light fw-bold mb-3">Pilih Paket Sewa</h5>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <a asp-action="Details" asp-route-id="@Model.Id" asp-route-paket="Harian" class="text-decoration-none">
+                            <div class="card h-100 p-3 text-center @(paketAktif == "Harian" ? "border-danger bg-dark" : "border-secondary")">
+                                <div class="text-muted small">Paket Harian (1 Hari)</div>
+                                @if (ViewBag.HargaHarian != null)
+                                {
+                                    <div class="fs-5 fw-bold text-light my-1">Rp @(((decimal)ViewBag.HargaHarian).ToString("N0"))</div>
+                                    <span class="badge bg-secondary">Standar</span>
+                                }
+                                else
+                                {
+                                    <div class="fs-6 fw-bold text-danger my-1">Tidak Tersedia</div>
+                                    <span class="badge bg-dark border border-danger text-danger">Khusus Mingguan+</span>
+                                }
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col-md-4">
+                        <a asp-action="Details" asp-route-id="@Model.Id" asp-route-paket="Mingguan" class="text-decoration-none">
+                            <div class="card h-100 p-3 text-center @(paketAktif == "Mingguan" ? "border-danger bg-dark" : "border-secondary")">
+                                <div class="text-muted small">Paket Mingguan (7 Hari)</div>
+                                <div class="fs-5 fw-bold text-light my-1">Rp @(((decimal)ViewBag.HargaMingguan).ToString("N0"))</div>
+                                <span class="badge bg-success">Lebih Hemat!</span>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col-md-4">
+                        <a asp-action="Details" asp-route-id="@Model.Id" asp-route-paket="Bulanan" class="text-decoration-none">
+                            <div class="card h-100 p-3 text-center @(paketAktif == "Bulanan" ? "border-danger bg-dark" : "border-secondary")">
+                                <div class="text-muted small">Paket Bulanan (30 Hari)</div>
+                                <div class="fs-5 fw-bold text-light my-1">Rp @(((decimal)ViewBag.HargaBulanan).ToString("N0"))</div>
+                                <span class="badge bg-warning text-dark">Best Value</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                @if (ViewBag.ErrorSewa != null)
+                {
+                    <div class="alert alert-danger py-2">
+                        <strong>Aturan Sewa:</strong> @ViewBag.ErrorSewa
+                    </div>
+                }
+                else if (ViewBag.TotalTarif != null)
+                {
+                    <div class="p-3 rounded bg-dark border border-success mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <span class="text-light">Paket Dipilih: <strong>@paketAktif</strong> — Total: </span>
+                            <span class="text-success fw-bold fs-5">Rp @(((decimal)ViewBag.TotalTarif).ToString("N0"))</span>
+                        </div>
+
+                        @if (sudahLogin)
+                        {
+                            <form asp-action="Sewa" method="post" class="m-0">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="paket" value="@paketAktif" />
+                                <button type="submit" class="btn btn-success fw-bold px-4" @(Model.StokTersedia <= 0 ? "disabled" : "")>
+                                    @(Model.StokTersedia > 0 ? "Sewa Paket Ini" : "Stok Habis")
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login"
+                               asp-route-returnUrl="@Url.Action("Details", "BoardGame", new { id = Model.Id, paket = paketAktif })"
+                               class="btn btn-warning text-dark fw-bold px-4">
+                                <i class="bi bi-lock-fill me-1"></i> Login untuk Menyewa
+                            </a>
+                        }
+                    </div>
+                }
+
+                <div class="mt-3">
+                    <a asp-action="Index" class="btn btn-outline-light">
+                        <i class="bi bi-arrow-left me-1"></i> Kembali ke Katalog
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BAGIAN USER FEEDBACK & RATING -->
+    <div class="card p-4 border-secondary mt-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h4 class="fw-bold text-light mb-0">
+                    <i class="bi bi-chat-square-quote-fill text-danger me-2"></i>Ulasan & Pengalaman Pemain
+                </h4>
+                <small class="text-muted">Bagikan kesanmu setelah memainkan @Model.Judul di lounge.</small>
+            </div>
+            <div class="px-3 py-2 rounded bg-dark border border-warning text-warning fw-bold">
+                <i class="bi bi-star-fill me-1"></i>
+                @(Model.Feedbacks.Any() ? $"{Model.RataRataRating} / 5.0 ({Model.Feedbacks.Count} Ulasan)" : "Belum Ada Rating")
+            </div>
+        </div>
+
+        <hr class="border-secondary" />
+
+        <div class="row g-4">
+            <!-- Form Input Feedback (Terkunci untuk Guest) -->
+            <div class="col-lg-5">
+                <div class="p-3 rounded bg-dark border border-secondary h-100 d-flex flex-column justify-content-center">
+                    @if (sudahLogin)
+                    {
+                        <h6 class="fw-bold text-light mb-3">Tulis Ulasan Baru</h6>
+                        <form asp-action="TambahFeedback" method="post">
+                            <input type="hidden" name="boardGameId" value="@Model.Id" />
+
+                            <div class="mb-3">
+                                <label class="form-label text-light small">Nama Pemain / Alias</label>
+                                <input type="text" name="namaPengulas" required maxlength="50"
+                                       value="@(Context.Session.GetString("Username"))"
+                                       class="form-control bg-dark text-light border-secondary"
+                                       placeholder="cth: ZMoody" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label text-light small">Rating Permainan</label>
+                                <select name="rating" class="form-select bg-dark text-warning border-secondary fw-bold">
+                                    <option value="5">★★★★★ (5 - Luar Biasa)</option>
+                                    <option value="4">★★★★☆ (4 - Sangat Seru)</option>
+                                    <option value="3">★★★☆☆ (3 - Cukup Oke)</option>
+                                    <option value="2">★★☆☆☆ (2 - Kurang Cocok)</option>
+                                    <option value="1">★☆☆☆☆ (1 - Tidak Direkomendasikan)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label text-light small">Komentar & Kesan</label>
+                                <textarea name="komentar" rows="3" required maxlength="500"
+                                          class="form-control bg-dark text-light border-secondary"
+                                          placeholder="Ceritakan keseruan gameplay, tingkat kesulitan, atau strategimu..."></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 fw-bold">
+                                <i class="bi bi-send me-1"></i> Kirim Ulasan
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4 px-2">
+                            <i class="bi bi-lock-fill text-warning fs-1 mb-2"></i>
+                            <h6 class="fw-bold text-light">Login Diperlukan</h6>
+                            <p class="text-muted small mb-3">
+                                Hanya member yang sudah masuk ke akun yang dapat memberikan rating dan ulasan permainan.
+                            </p>
+                            <a asp-controller="Account" asp-action="Login"
+                               asp-route-returnUrl="@Url.Action("Details", "BoardGame", new { id = Model.Id })"
+                               class="btn btn-warning text-dark fw-bold px-4">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Login untuk Mengulas
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Daftar Ulasan Masuk + Moderasi Admin -->
+            <div class="col-lg-7">
+                @if (!Model.Feedbacks.Any())
+                {
+                    <div class="p-5 text-center rounded bg-dark border border-secondary h-100 d-flex flex-column justify-content-center">
+                        <i class="bi bi-chat-dots text-muted fs-1 mb-2"></i>
+                        <p class="text-muted mb-0">Belum ada ulasan untuk game ini. Jadilah yang pertama memberikan penilaian!</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3" style="max-height: 400px; overflow-y: auto;">
+                        @foreach (var fb in Model.Feedbacks.OrderByDescending(f => f.TanggalUlasan))
+                        {
+                            <div class="p-3 rounded bg-dark border border-secondary">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="fw-bold text-light">
+                                        <i class="bi bi-person-circle text-danger me-1"></i> @fb.NamaPengulas
+                                    </span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="text-warning small">
+                                            @(new string('★', fb.Rating))@(new string('☆', 5 - fb.Rating))
+                                        </span>
+                                        @if (userRole == "Admin")
+                                        {
+                                            <form asp-action="HapusFeedback" method="post" class="m-0">
+                                                <input type="hidden" name="feedbackId" value="@fb.Id" />
+                                                <input type="hidden" name="boardGameId" value="@Model.Id" />
+                                                <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-1" title="Hapus Ulasan (Moderasi)">
+                                                    <i class="bi bi-trash" style="font-size: 0.72rem;"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="text-muted mb-2" style="font-size: 0.75rem;">
+                                    @fb.TanggalUlasan.ToString("dd MMM yyyy • HH:mm")
+                                </div>
+                                <p class="text-light mb-0 small" style="line-height: 1.5;">@fb.Komentar</p>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
