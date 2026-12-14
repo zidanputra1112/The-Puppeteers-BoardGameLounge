@@ -15,5 +15,6 @@ namespace BoardGameLoungeHub.Models
         public DbSet<DungeonMaster> DungeonMasters { get; set; }
         public DbSet<GameSession> GameSessions { get; set; }
         public DbSet<SessionBooking> SessionBookings { get; set; }
+        public DbSet<UserAccount> UserAccounts { get; set; }
     }
 }

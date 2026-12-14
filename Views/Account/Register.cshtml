@@ -1,0 +1,115 @@
+﻿@{
+    ViewData["Title"] = "Daftar Akun Baru";
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card p-4 border-secondary shadow-lg">
+                <div class="text-center mb-3">
+                    <i class="bi bi-person-plus-fill text-danger fs-1"></i>
+                    <h3 class="fw-bold text-light mt-2 mb-1">Daftar Akun Baru</h3>
+                    <p class="text-muted small">Bergabung sebagai Petualang (Member), Dungeon Master, atau Admin.</p>
+                </div>
+
+                @if (ViewBag.ErrorRegister != null)
+                {
+                    <div class="alert alert-danger py-2 small">@ViewBag.ErrorRegister</div>
+                }
+
+                <form asp-action="Register" method="post">
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+                    <div class="mb-3">
+                        <label class="form-label text-light small fw-bold">Daftar Sebagai (Peran / Role)</label>
+                        <select name="rolePilihan" id="roleSelect" class="form-select bg-dark text-light border-secondary">
+                            <option value="User" selected>Member / Player (Sewa Game & Join Meja D&D)</option>
+                            <option value="DM">Dungeon Master (Buka Sesi & Kelola Meja TTRPG)</option>
+                            <option value="Admin">Admin Pengelola (Manajemen Katalog & Moderasi)</option>
+                        </select>
+                    </div>
+
+                    <!-- Kolom Kode Otorisasi (Otomatis muncul jika pilih DM atau Admin) -->
+                    <div class="mb-3 d-none" id="kodeOtorisasiBox">
+                        <label class="form-label text-warning small fw-bold" id="kodeLabel">Kode Otorisasi</label>
+                        <input type="password" name="kodeOtorisasi" id="kodeInput"
+                               class="form-control bg-dark text-warning border-warning"
+                               placeholder="Masukkan kode khusus..." />
+                        <div class="form-text text-muted" style="font-size: 0.72rem;" id="kodeHint"></div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-light small">Username Login</label>
+                            <input type="text" name="username" required minlength="3" maxlength="30"
+                                   class="form-control bg-dark text-light border-secondary"
+                                   placeholder="cth: zidan12" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-light small">Nama Tampilan / DM</label>
+                            <input type="text" name="displayName" required maxlength="50"
+                                   class="form-control bg-dark text-light border-secondary"
+                                   placeholder="cth: DM Kaelen / Zidan" />
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-4">
+                        <div class="col-6">
+                            <label class="form-label text-light small">Password</label>
+                            <input type="password" name="password" required minlength="4"
+                                   class="form-control bg-dark text-light border-secondary"
+                                   placeholder="Min. 4 karakter" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-light small">Ulangi Password</label>
+                            <input type="password" name="confirmPassword" required minlength="4"
+                                   class="form-control bg-dark text-light border-secondary"
+                                   placeholder="Ketik ulang password" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-danger w-100 fw-bold py-2">
+                        <i class="bi bi-check-circle-fill me-1"></i> Buat Akun & Masuk
+                    </button>
+                </form>
+
+                <div class="text-center mt-3 small">
+                    <span class="text-muted">Sudah punya akun?</span>
+                    <a asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" class="text-warning fw-bold text-decoration-none ms-1">
+                        Login di sini
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const roleSelect = document.getElementById("roleSelect");
+            const kodeBox = document.getElementById("kodeOtorisasiBox");
+            const kodeInput = document.getElementById("kodeInput");
+            const kodeLabel = document.getElementById("kodeLabel");
+            const kodeHint = document.getElementById("kodeHint");
+
+            roleSelect.addEventListener("change", function () {
+                if (this.value === "DM") {
+                    kodeBox.classList.remove("d-none");
+                    kodeInput.required = true;
+                    kodeLabel.textContent = "Kode Otorisasi Dungeon Master *";
+                    kodeHint.textContent = "Kode demo DM: DM2026 (Otomatis membuatkan profil portofolio DM baru)";
+                } else if (this.value === "Admin") {
+                    kodeBox.classList.remove("d-none");
+                    kodeInput.required = true;
+                    kodeLabel.textContent = "Kode Otorisasi Admin *";
+                    kodeHint.textContent = "Kode demo Admin: ADMIN2026";
+                } else {
+                    kodeBox.classList.add("d-none");
+                    kodeInput.required = false;
+                    kodeInput.value = "";
+                }
+            });
+        });
+    </script>
+}

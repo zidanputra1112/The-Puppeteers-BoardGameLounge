@@ -276,6 +276,38 @@ namespace BoardGameLoungeHub.Migrations
                     b.ToTable("SessionBookings");
                 });
 
+            modelBuilder.Entity("BoardGameLoungeHub.Models.UserAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Password")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UserAccounts");
+                });
+
             modelBuilder.Entity("BoardGameLoungeHub.Models.Feedback", b =>
                 {
                     b.HasOne("BoardGameLoungeHub.Models.BoardGame", "BoardGame")

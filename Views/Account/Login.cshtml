@@ -41,6 +41,13 @@
                     <button type="submit" class="btn btn-primary w-100 fw-bold py-2">
                         <i class="bi bi-box-arrow-in-right me-1"></i> Masuk Sekarang
                     </button>
+
+                    <div class="text-center mt-3 small">
+                        <span class="text-muted">Belum punya akun?</span>
+                        <a asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl" class="text-danger fw-bold text-decoration-none ms-1">
+                            Daftar Akun Baru (Member / DM / Admin)
+                        </a>
+                    </div>
                 </form>
 
                 <hr class="border-secondary my-4" />
